@@ -8,8 +8,15 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var letters: [String] = ["O", "R", "A", "N", "G", "E"]
-    @State private var guessedLetters: [String] = []
+    @State private var letters: [Letter] = [
+        Letter(id: 0, text: "O"),
+        Letter(id: 1, text: "R"),
+        Letter(id: 2, text: "A"),
+        Letter(id: 3, text: "N"),
+        Letter(id: 4, text: "G"),
+        Letter(id: 5, text: "E")
+    ]
+    @State private var guessedLetters: [Letter] = []
     @State private var score: Int = 0
     
     
@@ -26,9 +33,13 @@ struct ContentView: View {
                             .frame(width: 100, height: 100)
                         Spacer()
                         HStack {
-                            ForEach(guessedLetters, id: \.self) { guessedLetter in
+                            ForEach(Array(guessedLetters.enumerated()), id: \.1) { index, guessedLetter in
                                 VStack {
-                                    LetterView(character: "\(guessedLetter)")
+                                    LetterView(letter: guessedLetter)
+                                        .onTapGesture {
+                                            guessedLetters.remove(at: index)
+                                            letters[guessedLetter.id].text = guessedLetter.text
+                                        }
                                     Rectangle()
                                         .fill(.white)
                                         .frame(width: 25, height: 2)
@@ -48,10 +59,14 @@ struct ContentView: View {
                         .padding(.top)
                     
                     HStack {
-                        ForEach(letters, id: \.self) { letter in
-                            LetterView(character: "\(letter)")
+                        ForEach(Array(letters.enumerated()), id: \.1) { index, letter in
+                            LetterView(letter: letter)
                                 .onTapGesture {
-                                    guessedLetters.append(letter)
+                                    if !letter.text.isEmpty {
+                                        guessedLetters.append(letter)
+                                        letters[index].text = ""
+                                    }
+                                   
                                 }
                         }
                         
@@ -68,10 +83,10 @@ struct ContentView: View {
 }
 
 struct LetterView: View {
-    let character: String
+    let letter: Letter
     
     var body: some View {
-        Text(character)
+        Text(letter.text)
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: 30, height: 30)
