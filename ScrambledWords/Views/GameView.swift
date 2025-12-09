@@ -7,41 +7,15 @@
 
 import SwiftUI
 
-struct ContentView: View {
+struct GameView: View {
     @State private var guessedLetters: [Letter] = []
     @State private var showSuccess = false
     @State private var showFailure: Bool = false
     @State private var score: Int = 0
-    @State private  var currentQuestionIndex: Int = 1
+    @State private  var currentQuestionIndex: Int = 0
+    @State private var showFinalScore: Bool = false
     
-    @State private var questions: [Question] = [
-        Question(image: "orange", scrambledLetters: [
-            Letter(id: 0, text: "A"),
-            Letter(id: 1, text: "O"),
-            Letter(id: 2, text: "E"),
-            Letter(id: 3, text: "R"),
-            Letter(id: 4, text: "N"),
-            Letter(id: 5, text: "G")
-        ], answer: "ORANGE"),
-        
-        Question(image: "banana", scrambledLetters: [
-            Letter(id: 0, text: "A"),
-            Letter(id: 1, text: "B"),
-            Letter(id: 2, text: "A"),
-            Letter(id: 3, text: "A"),
-            Letter(id: 4, text: "N"),
-            Letter(id: 5, text: "N")
-        ], answer: "BANANA"),
-        
-        Question(image: "apple", scrambledLetters: [
-            Letter(id: 0, text: "P"),
-            Letter(id: 1, text: "L"),
-            Letter(id: 2, text: "A"),
-            Letter(id: 3, text: "P"),
-            Letter(id: 4, text: "E")
-        ], answer: "APPLE")
-    ]
-    
+    @State private var questions: [Question] = Question.generateQuestions()
     
     var body: some View {
         GeometryReader { geometry in
@@ -98,7 +72,7 @@ struct ContentView: View {
                                                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                                                     showSuccess = false
                                                     if currentQuestionIndex == questions.count - 1 {
-                                                        currentQuestionIndex = 0
+                                                        showFinalScore = true
                                                     } else {
                                                         currentQuestionIndex += 1
                                                     }
@@ -108,7 +82,7 @@ struct ContentView: View {
                                                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                                                     showFailure = false
                                                     if currentQuestionIndex == questions.count - 1 {
-                                                        currentQuestionIndex = 0
+                                                        showFinalScore = true
                                                     } else {
                                                         currentQuestionIndex += 1
                                                     }
@@ -137,22 +111,18 @@ struct ContentView: View {
                 }
             }
         }
+        .sheet(isPresented: $showFinalScore) {
+            questions = Question.generateQuestions()
+            currentQuestionIndex = 0
+            score = 0
+        } content: {
+            ScoreView(score: score, questionCount: questions.count)
+        }
+
     }
 }
 
 #Preview {
-    ContentView()
+    GameView()
 }
 
-struct LetterView: View {
-    let letter: Letter
-    
-    var body: some View {
-        Text(letter.text)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 30, height: 30)
-            .background(.white.opacity(0.4))
-            .clipShape(RoundedRectangle(cornerRadius: 4))
-    }
-}
