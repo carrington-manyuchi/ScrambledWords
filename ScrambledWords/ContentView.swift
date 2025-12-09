@@ -8,16 +8,39 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var letters: [Letter] = [
-        Letter(id: 0, text: "O"),
-        Letter(id: 1, text: "R"),
-        Letter(id: 2, text: "A"),
-        Letter(id: 3, text: "N"),
-        Letter(id: 4, text: "G"),
-        Letter(id: 5, text: "E")
-    ]
     @State private var guessedLetters: [Letter] = []
+    @State private var showSuccess = false
+    @State private var showFailure: Bool = false
     @State private var score: Int = 0
+    @State private  var currentQuestionIndex: Int = 1
+    
+    @State private var questions: [Question] = [
+        Question(image: "orange", scrambledLetters: [
+            Letter(id: 0, text: "A"),
+            Letter(id: 1, text: "O"),
+            Letter(id: 2, text: "E"),
+            Letter(id: 3, text: "R"),
+            Letter(id: 4, text: "N"),
+            Letter(id: 5, text: "G")
+        ], answer: "ORANGE"),
+        
+        Question(image: "banana", scrambledLetters: [
+            Letter(id: 0, text: "A"),
+            Letter(id: 1, text: "B"),
+            Letter(id: 2, text: "A"),
+            Letter(id: 3, text: "A"),
+            Letter(id: 4, text: "N"),
+            Letter(id: 5, text: "N")
+        ], answer: "BANANA"),
+        
+        Question(image: "apple", scrambledLetters: [
+            Letter(id: 0, text: "P"),
+            Letter(id: 1, text: "L"),
+            Letter(id: 2, text: "A"),
+            Letter(id: 3, text: "P"),
+            Letter(id: 4, text: "E")
+        ], answer: "APPLE")
+    ]
     
     
     var body: some View {
@@ -28,17 +51,19 @@ struct ContentView: View {
                 VStack {
                     VStack {
                         Spacer()
-                        Image("orange")
+                        Image(questions[currentQuestionIndex].image)
                             .resizable()
                             .frame(width: 100, height: 100)
                         Spacer()
                         HStack {
-                            ForEach(Array(guessedLetters.enumerated()), id: \.1) { index, guessedLetter in
+                            ForEach(guessedLetters) { guessedLetter in
                                 VStack {
                                     LetterView(letter: guessedLetter)
                                         .onTapGesture {
-                                            guessedLetters.remove(at: index)
-                                            letters[guessedLetter.id].text = guessedLetter.text
+                                            if let index = guessedLetters.firstIndex(of: guessedLetter) {
+                                                guessedLetters.remove(at: index)
+                                                questions[currentQuestionIndex].scrambledLetters[guessedLetter.id].text = guessedLetter.text
+                                            }
                                         }
                                     Rectangle()
                                         .fill(.white)
@@ -53,25 +78,62 @@ struct ContentView: View {
                         RoundedRectangle(cornerRadius: 8)
                             .stroke(Color.border, lineWidth: 2)
                     }
-                    Text("Score: 0")
+                    Text("Score: \(score)")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.white)
                         .padding(.top)
                     
                     HStack {
-                        ForEach(Array(letters.enumerated()), id: \.1) { index, letter in
+                        ForEach(Array(questions[currentQuestionIndex].scrambledLetters.enumerated()), id: \.1) { index, letter in
                             LetterView(letter: letter)
                                 .onTapGesture {
                                     if !letter.text.isEmpty {
                                         guessedLetters.append(letter)
-                                        letters[index].text = ""
+                                        questions[currentQuestionIndex].scrambledLetters[index].text = ""
+                                        if guessedLetters.count == questions[currentQuestionIndex].scrambledLetters.count {
+                                            let guessedAnswer = guessedLetters.map { $0.text }.joined()
+                                            if guessedAnswer == questions[currentQuestionIndex].answer {
+                                                showSuccess = true
+                                                score += 1
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                                                    showSuccess = false
+                                                    if currentQuestionIndex == questions.count - 1 {
+                                                        currentQuestionIndex = 0
+                                                    } else {
+                                                        currentQuestionIndex += 1
+                                                    }
+                                                }
+                                            } else {
+                                                showFailure = true
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                                                    showFailure = false
+                                                    if currentQuestionIndex == questions.count - 1 {
+                                                        currentQuestionIndex = 0
+                                                    } else {
+                                                        currentQuestionIndex += 1
+                                                    }
+                                                }
+                                            }
+                                            guessedLetters.removeAll()
+                                        }
                                     }
-                                   
                                 }
                         }
-                        
                     }
-                    
+                }
+                if showSuccess {
+                    VStack {
+                        Image("tick")
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.black.opacity(0.3))
+                }
+                if showFailure {
+                    VStack {
+                        Image("cross")
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.black.opacity(0.3))
                 }
             }
         }
